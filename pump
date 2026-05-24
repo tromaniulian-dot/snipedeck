@@ -1,0 +1,206 @@
+import { useEffect, useMemo, useState } from "react";
+
+// -----------------------------
+// SIMPLE SNIPER DASHBOARD (PRO VERSION)
+// -----------------------------
+
+export default function App() {
+  const [tokens, setTokens] = useState([]);
+  const [search, setSearch] = useState("");
+  const [notifications, setNotifications] = useState([]);
+
+  // -----------------------------
+  // RUG SCORE (simple heuristic)
+  // -----------------------------
+  const rugScore = (t) => {
+    let score = 100;
+
+    if (t.migrated) score += 10;
+    if (t.boosted) score += 5;
+
+    // fake heuristics (replace with real on-chain data)
+    if (t.mc < 10000) score -= 20;
+    if (t.holders < 50) score -= 30;
+    if (t.devHold > 10) score -= 25;
+
+    return Math.max(0, Math.min(100, score));
+  };
+
+  // -----------------------------
+  // MOCK LIVE DATA (replace with Pump.fun + Helius WS)
+  // -----------------------------
+  useEffect(() => {
+    const mock = [
+      {
+        name: "PEPEX",
+        mc: 12000,
+        holders: 120,
+        devHold: 2,
+        boosted: true,
+        migrated: false,
+        socials: {
+          twitter: "https://twitter.com/pepex",
+          telegram: "https://t.me/pepex",
+          website: "https://pepex.fun",
+        },
+      },
+      {
+        name: "DOGEX",
+        mc: 45000,
+        holders: 80,
+        devHold: 8,
+        boosted: false,
+        migrated: true,
+        socials: {
+          twitter: "https://twitter.com/dogex",
+          telegram: "https://t.me/dogex",
+          website: "https://dogex.fun",
+        },
+      },
+      {
+        name: "SHIBX",
+        mc: 8000,
+        holders: 40,
+        devHold: 15,
+        boosted: true,
+        migrated: true,
+        socials: {
+          twitter: "https://twitter.com/shibx",
+          telegram: "https://t.me/shibx",
+          website: "https://shibx.fun",
+        },
+      },
+    ];
+
+    setTokens(mock);
+  }, []);
+
+  // -----------------------------
+  // FILTERED TOKENS
+  // -----------------------------
+  const filteredTokens = useMemo(() => {
+    return tokens.filter((t) =>
+      t.name.toLowerCase().includes(search.toLowerCase())
+    );
+  }, [tokens, search]);
+
+  // -----------------------------
+  // NOTIFICATION SYSTEM
+  // -----------------------------
+  const pushNotification = (msg) => {
+    setNotifications((prev) => [msg, ...prev].slice(0, 5));
+  };
+
+  // simulate live alerts
+  useEffect(() => {
+    const interval = setInterval(() => {
+      if (tokens.length > 0) {
+        pushNotification("🔥 New token detected on Pump.fun");
+      }
+    }, 15000);
+
+    return () => clearInterval(interval);
+  }, [tokens]);
+
+  // -----------------------------
+  // REAL-TIME HOOK PLACEHOLDER
+  // -----------------------------
+  useEffect(() => {
+    // TODO: replace with:
+    // - Pump.fun WebSocket
+    // - Helius WS
+    // - DexScreener updates
+
+    // Example:
+    // const ws = new WebSocket("wss://...");
+    // ws.onmessage = (event) => setTokens(...);
+
+  }, []);
+
+  // -----------------------------
+  // COLUMN COMPONENT
+  // -----------------------------
+  const Column = ({ title, filterFn }) => (
+    <div className="flex-1 p-4 border-r border-zinc-900 overflow-y-auto">
+      <h2 className="text-lg font-bold mb-4 text-white">{title}</h2>
+
+      <div className="space-y-3">
+        {filteredTokens.filter(filterFn).map((t, i) => (
+          <div
+            key={i}
+            className="p-3 rounded-xl bg-zinc-900 border border-zinc-800 hover:bg-zinc-800"
+          >
+            <div className="flex justify-between">
+              <div className="font-bold text-white">{t.name}</div>
+              <div className="text-xs text-green-400">
+                RUG: {rugScore(t)}%
+              </div>
+            </div>
+
+            <div className="text-xs text-gray-400 mt-1">
+              MC: ${t.mc} | Holders: {t.holders}
+            </div>
+
+            <div className="flex gap-2 mt-2 text-xs flex-wrap">
+              {t.boosted && <span className="px-2 py-1 bg-green-600 rounded">BOOST</span>}
+              {t.migrated && <span className="px-2 py-1 bg-blue-600 rounded">MIGRATED</span>}
+            </div>
+
+            {/* SOCIALS */}
+            <div className="flex gap-2 mt-3">
+              <a className="text-xs px-2 py-1 bg-sky-600 rounded" href={t.socials.twitter} target="_blank">X</a>
+              <a className="text-xs px-2 py-1 bg-blue-500 rounded" href={t.socials.telegram} target="_blank">TG</a>
+              <a className="text-xs px-2 py-1 bg-purple-600 rounded" href={t.socials.website} target="_blank">WEB</a>
+            </div>
+
+            {/* BUY BUTTON */}
+            <button
+              onClick={() => pushNotification("🟢 Buy action triggered")}
+              className="mt-3 w-full bg-green-500 text-black font-bold py-1 rounded"
+            >
+              BUY (JUPITER)
+            </button>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+
+  // -----------------------------
+  // UI
+  // -----------------------------
+  return (
+    <div className="h-screen bg-black text-white flex flex-col">
+      {/* HEADER */}
+      <div className="p-3 border-b border-zinc-800 flex justify-between items-center">
+        <div className="font-bold">⚡ Pump Sniper Pro</div>
+
+        <input
+          className="bg-zinc-900 px-3 py-1 rounded text-sm"
+          placeholder="Search token..."
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
+      </div>
+
+      {/* NOTIFICATIONS */}
+      <div className="px-3 py-2 text-xs text-yellow-400 border-b border-zinc-900">
+        {notifications.map((n, i) => (
+          <div key={i}>• {n}</div>
+        ))}
+      </div>
+
+      {/* COLUMNS */}
+      <div className="flex flex-1">
+        <Column title="NEW" filterFn={() => true} />
+        <Column title="BOOSTED" filterFn={(t) => t.boosted} />
+        <Column title="MIGRATED" filterFn={(t) => t.migrated} />
+      </div>
+
+      {/* FOOTER LINK */}
+      <div className="p-2 text-center text-xs text-gray-500 border-t border-zinc-800">
+        Powered by Pump.fun + Solana + Jupiter
+      </div>
+    </div>
+  );
+}
